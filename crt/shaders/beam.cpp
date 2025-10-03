@@ -118,7 +118,7 @@ namespace crt::shader {
             float gaussian = exp(-fragmentPos*fragmentPos);
 
             // Output the color proportional to the energy and gaussian profile
-            color = vec4(0.11, 1.0, 0.11, 1.0);//vec4(beamColor * fragmentEnergy * gaussian, 1.0f);
+            color = vec4(beamColor * fragmentEnergy * gaussian, 1.0f);
         }
     )";
 

@@ -126,7 +126,7 @@ namespace crt {
             std::lock_guard<std::mutex> lck(bufferMtx);
 
             // If there are no samples to render, there is nothing more to do
-            if (sampsInBuffer < 2) { return; }
+            //if (sampsInBuffer < 2) { return; }
 
             // // Do inter-frame processing
             // interframeShader.use(sampsInBuffer);
@@ -141,7 +141,7 @@ namespace crt {
             glBlendFunc(GL_ONE, GL_ONE);
 
             // Send the samples to the GPU and render the beam
-            glBufferData(GL_ARRAY_BUFFER, sampsInBuffer*sizeof(dsp::Complex), buffer.data(), GL_STATIC_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, sampsInBuffer*sizeof(dsp::Complex), buffer.data(), GL_DYNAMIC_DRAW);
             int toDraw = sampsInBuffer-1;
             buffer[0] = buffer[toDraw];
             sampsInBuffer = 1;
