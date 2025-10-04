@@ -65,20 +65,20 @@ void dataWorker(dsp::Stream<dsp::Complex>* in) {
         // Get a buffer
         auto bset = in->reserve(bufferSize);
 
-        // Generate the samples
-        for (int i = 0; i < bufferSize; i++) {
-            bset.buffer[0][i] = (cosf(phase) + 1.0j*sinf(phase2)) * 0.5f;
-            phase += 0.001;
-            phase2 += 0.001;//0.03001;
-            while (phase > 3.1415926535f) { phase -= 2.0f*3.1415926535f; }
-            while (phase < -3.1415926535f) { phase += 2.0f*3.1415926535f; }
-            while (phase2 > 3.1415926535f) { phase2 -= 2.0f*3.1415926535f; }
-            while (phase2 < -3.1415926535f) { phase2 += 2.0f*3.1415926535f; }
-        }
+        // // Generate the samples
+        // for (int i = 0; i < bufferSize; i++) {
+        //     bset.buffer[0][i] = (cosf(phase) + 1.0j*sinf(phase2)) * 0.5f;
+        //     phase += 0.01;
+        //     phase2 += 0.03001;//0.03001;
+        //     while (phase > 3.1415926535f) { phase -= 2.0f*3.1415926535f; }
+        //     while (phase < -3.1415926535f) { phase += 2.0f*3.1415926535f; }
+        //     while (phase2 > 3.1415926535f) { phase2 -= 2.0f*3.1415926535f; }
+        //     while (phase2 < -3.1415926535f) { phase2 += 2.0f*3.1415926535f; }
+        // }
 
-        // // Load samples from file
-        // file.read((char*)buf.data(), bufferSize*sizeof(int16_t)*2);
-        // volk_16i_s32f_convert_32f((float*)bset.buffer[0], buf.data(), 32768.0f*1.2f, bufferSize*2);
+        // Load samples from file
+        file.read((char*)buf.data(), bufferSize*sizeof(int16_t)*2);
+        volk_16i_s32f_convert_32f((float*)bset.buffer[0], buf.data(), 32768.0f*1.2f, bufferSize*2);
 
         // Output samples to audio
         err = Pa_WriteStream(stream, bset.buffer[0], bufferSize);
@@ -126,6 +126,7 @@ int main() {
                 glfwWindowHint(GLFW_CLIENT_API, OPENGL_VERSIONS_IS_ES[i] ? GLFW_OPENGL_ES_API : GLFW_OPENGL_API);
                 glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, OPENGL_VERSIONS_MAJOR[i]);
                 glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, OPENGL_VERSIONS_MINOR[i]);
+                glfwWindowHint(GLFW_DOUBLEBUFFER, GL_FALSE);
 
                 // Create window with graphics context
                 monitor = glfwGetPrimaryMonitor();
@@ -150,6 +151,8 @@ int main() {
 
         // Start the sample source
         std::thread dataWorkerThread = std::thread(dataWorker, &crt.in);
+
+        auto lastTime = std::chrono::high_resolution_clock::now();
 
         bool fullscreen = false;
         bool first = true;
@@ -188,6 +191,11 @@ int main() {
 
                 // Render a frame
                 crt.render();
+                glFinish();
+
+                auto now = std::chrono::high_resolution_clock::now();
+                flog::debug("Frame time: {}ms", (double)((now - lastTime).count()) * 1e-6);
+                lastTime = now;
 
                 glfwSwapInterval(true);
                 glfwSwapBuffers(window);

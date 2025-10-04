@@ -24,7 +24,7 @@ namespace crt::shader {
         uniform sampler2D sampler;
 
         // Inputs
-        vec2 texCoord;
+        in vec2 texCoord;
 
         // Outputs
         out vec4 colorOut;

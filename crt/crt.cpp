@@ -20,8 +20,8 @@ namespace crt {
         glDrawBuffers(1, drawBuffers);
 
         // Initialize the shaders
-        interframeShader = shader::Interframe(0.05, 192000);
-        beamShader = shader::Beam(0.05, 192000, 0.0025, 0.0005);
+        interframeShader = shader::Interframe(0.02, 192000);
+        beamShader = shader::Beam(0.02, 192000, 0.0025, 0.001);
         outputShader = shader::Output();
 
         // Get attribute locations
@@ -87,7 +87,7 @@ namespace crt {
 
         // Reconfigure the render texture
         glBindTexture(GL_TEXTURE_2D, renderTexId);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, width, height, 0, GL_RGB, GL_FLOAT, NULL);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, height, 0, GL_RGBA, GL_FLOAT, NULL);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     }
@@ -100,19 +100,9 @@ namespace crt {
         if (firstFrame) {
             // Fully clear the framebuffer
             glClearColor(0, 0, 0, 1);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glClear(GL_COLOR_BUFFER_BIT);
             firstFrame = false;
         }
-        // else {
-        //     // Copy the last rendered framebuffer to the work framebuffer
-        //     glReadBuffer(GL_FRONT);
-        //     glDrawBuffer(GL_BACK);
-        //     glBlitFramebuffer(
-        //         0, 0, width-1, height-1,
-        //         0, 0, width-1, height-1,
-        //         GL_COLOR_BUFFER_BIT, GL_NEAREST
-        //     );
-        // }
 
         // Enable color blending
         glEnable(GL_BLEND);
@@ -126,13 +116,13 @@ namespace crt {
             std::lock_guard<std::mutex> lck(bufferMtx);
 
             // If there are no samples to render, there is nothing more to do
-            //if (sampsInBuffer < 2) { return; }
+            if (sampsInBuffer < 2) { return; }
 
-            // // Do inter-frame processing
-            // interframeShader.use(sampsInBuffer);
-            // glBindVertexArray(interframeVAO);
-            // glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            // glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            // Do inter-frame processing
+            interframeShader.use(sampsInBuffer);
+            glBindVertexArray(interframeVAO);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
             // Prepare for beam processing
             beamShader.use(sampsInBuffer);
@@ -151,6 +141,8 @@ namespace crt {
         // Select the screen framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, width, height);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
 
         // Do output processing
         outputShader.use();
